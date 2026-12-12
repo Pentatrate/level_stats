@@ -1,0 +1,242 @@
+[manifest]
+dump_lua = true
+priority = 10000
+version = "1.0.0"
+
+# Utilitools requirement ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs = bs.load(project.initState)'''
+payload = '''
+if mods.utilitools == nil then
+	local buttonPressed = love.window.showMessageBox("Level Stats", "Level Stats requires Utilitools. Please install that mod.", { "Ok", "No" })
+	if buttonPressed == 2 then error("Level Stats: This is what you get for not installing Utilitools even though this mod needs it") end
+	love.quit()
+	error("Level Stats: Failed to quit game.")
+end'''
+position = "after"
+target = "main.lua"
+times = 1
+
+# Reset ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''if not cs.level then'''
+payload = '''utilitools.files.level_stats.levelStats.init()'''
+position = "before"
+target = "obj/GameManager.lua"
+times = 1
+
+# Add note ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]] ## handleMiss
+[patches.pattern]
+match_indent = true
+pattern = '''
+for i,v in ipairs(cs.missCallbacks) do
+	v(hits,mine)
+end'''
+payload = '''utilitools.files.level_stats.levelStats.addNote(time or cs.cBeat, true, mine, hits, nil)'''
+position = "after"
+target = "obj/GameManager.lua"
+times = 1
+
+[[patches]] ## addToScore
+[patches.pattern]
+match_indent = true
+pattern = '''
+if barely then
+	cs.barelies = cs.barelies + hits
+end'''
+payload = '''utilitools.files.level_stats.levelStats.addNote(beat or cs.cBeat, nil, mine, hits, barely)'''
+position = "after"
+target = "obj/GameManager.lua"
+times = 1
+
+[[patches]] # addMineToTotal
+[patches.pattern]
+match_indent = true
+pattern = '''
+if (not cs.mineTotals[beat]) then
+	cs.mineTotals[beat] = true
+	cs.currentMaxHits = cs.currentMaxHits + hits
+end'''
+payload = '''utilitools.files.level_stats.levelStats.addNote(beat, nil, true, hits, nil, true)'''
+position = "after"
+target = "obj/GameManager.lua"
+times = 1
+
+# Save note data ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:handleMiss(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = [
+  "obj/notes/Block.lua",
+  "obj/notes/Bounce.lua",
+  "obj/notes/Mine.lua",
+]
+times = 1
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:handleMiss(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = [
+  "obj/notes/Hold.lua",
+  "obj/notes/MineHold.lua",
+  "obj/notes/Side.lua",
+]
+times = 2
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:addMineToTotal(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = "obj/notes/Mine.lua"
+times = 2
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:addMineToTotal(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = "obj/notes/MineHold.lua"
+times = 3
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:addToScore(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = [
+  "obj/notes/Block.lua",
+  "obj/notes/Bounce.lua",
+  "obj/notes/Mine.lua",
+  "obj/notes/MineHold.lua",
+  "obj/notes/Side.lua",
+]
+times = 1
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:addToScore(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextNote(self)'''
+position = "before"
+target = "obj/notes/Hold.lua"
+times = 2
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''self:handleMiss(t.score)'''
+payload = '''
+utilitools.files.level_stats.levelStats.setNextTap(t)
+utilitools.files.level_stats.levelStats.nextNoteExtra = { reason = "early" }'''
+position = "before"
+target = "obj/GameManager.lua"
+times = 1
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''self:handleMiss(v.score)'''
+payload = '''
+utilitools.files.level_stats.levelStats.setNextTap(v)
+utilitools.files.level_stats.levelStats.nextNoteExtra = { reason = "late" }'''
+position = "before"
+target = "obj/GameManager.lua"
+times = 1
+
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''self:addToScore(*'''
+payload = '''utilitools.files.level_stats.levelStats.setNextTap(t)'''
+position = "before"
+target = "obj/GameManager.lua"
+
+# Frame ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''function GameManager:update(dt)'''
+payload = '''
+	utilitools.files.level_stats.levelStats.addFrame(dt)'''
+position = "after"
+target = "obj/GameManager.lua"
+times = 1
+
+# Loop events ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''if cs.level.properties.loadBeat and cs.cBeat < 0 and v.time <= cs.level.properties.loadBeat then'''
+payload = '''utilitools.files.level_stats.levelStats.loopEvent(v)'''
+position = "before"
+target = "obj/GameManager.lua"
+times = 1
+
+# Draw window ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.regex]
+pattern = '''(st:setFgDraw\(function\(self\))?(?<detailedAcc>(\s*--Setup stuff[\s\S]*?)?)(end\))?(?<after>(\s*--local st = Gamestate:new\('Results'\)[\s\S]*?)?)st:setInit'''
+payload = '''
+st:setFgDraw(function(self)
+	utilitools.files.level_stats.levelStats.imgui()
+	-- this regex patch is very stupid but it has Detailed Acc support and doesnt throw a patch failure warning when DA isnt loaded
+$detailedAcc
+end)
+$after
+st:setInit'''
+position = "at"
+target = "states/Results.lua"
+times = 1
+
+# Pause compat ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''em.clear({ self.p })
+self.gm:resetLevel()'''
+payload = '''
+em.clear({ self.p })
+utilitools.files.level_stats.levelStats.pausing()
+self.gm:resetLevel()
+utilitools.files.level_stats.levelStats.unpausing()'''
+position = "at"
+target = "states/Game.lua"
+times = 1
+
+# Particles ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''if self.vfx.onTopUI then'''
+payload = '''utilitools.files.level_stats.levelStats.drawParticles()'''
+position = "before"
+target = [
+  "states/Game.lua",
+  "states/Editor.lua",
+]
+times = 1
+
+# Fix bug ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
+[[patches]]
+[patches.pattern]
+match_indent = true
+pattern = '''cs.gm:addMineToTotal(1,self.hb)'''
+payload = '''cs.gm:addMineToTotal(1,self.hb+self.duration) -- Penta: this beat was originally at hold start and not hold end, oversight by the devs'''
+position = "at"
+target = "obj/notes/MineHold.lua"
+times = 2

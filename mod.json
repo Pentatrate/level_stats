@@ -1,0 +1,8 @@
+{
+	"id": "level_stats",
+	"name": "Level Stats",
+	"version": "1.0.0",
+	"author": "Pentatrate",
+	"description": "Show stats for the level in the results screen as well as additional UI while playing.",
+	"config": {}
+}
