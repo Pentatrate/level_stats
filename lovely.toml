@@ -47,7 +47,7 @@ times = 1
 match_indent = true
 pattern = '''
 if barely then
-	cs.barelies = cs.barelies + hits
+	PlayerData.players[playerId].score.barelies = PlayerData.players[playerId].score.barelies + hits
 end'''
 payload = '''utilitools.files.level_stats.levelStats.addNote(beat or cs.cBeat, nil, mine, hits, barely)'''
 position = "after"
@@ -58,9 +58,9 @@ times = 1
 [patches.pattern]
 match_indent = true
 pattern = '''
-if (not cs.mineTotals[beat]) then
-	cs.mineTotals[beat] = true
-	cs.currentMaxHits = cs.currentMaxHits + hits
+if (not PlayerData.players[playerId].score.mineTotals[beat]) then
+	PlayerData.players[playerId].score.mineTotals[beat] = true
+	PlayerData.players[playerId].score.currentMaxHits = PlayerData.players[playerId].score.currentMaxHits + hits
 end'''
 payload = '''utilitools.files.level_stats.levelStats.addNote(beat, nil, true, hits, nil, true)'''
 position = "after"
@@ -139,7 +139,7 @@ times = 2
 [[patches]]
 [patches.pattern]
 match_indent = true
-pattern = '''self:handleMiss(t.score)'''
+pattern = '''self:handleMiss(t.score*'''
 payload = '''
 utilitools.files.level_stats.levelStats.setNextTap(t)
 utilitools.files.level_stats.levelStats.nextNoteExtra = { reason = "early" }'''
@@ -150,7 +150,7 @@ times = 1
 [[patches]]
 [patches.pattern]
 match_indent = true
-pattern = '''self:handleMiss(v.score)'''
+pattern = '''self:handleMiss(v.score*'''
 payload = '''
 utilitools.files.level_stats.levelStats.setNextTap(v)
 utilitools.files.level_stats.levelStats.nextNoteExtra = { reason = "late" }'''
@@ -207,10 +207,11 @@ times = 1
 [[patches]]
 [patches.pattern]
 match_indent = true
-pattern = '''em.clear({ self.p })
-self.gm:resetLevel()'''
+pattern = '''
+em.clear(players)
+self.gm:resetLevel(true)'''
 payload = '''
-em.clear({ self.p })
+em.clear(players)
 utilitools.files.level_stats.levelStats.pausing()
 self.gm:resetLevel()
 utilitools.files.level_stats.levelStats.unpausing()'''
@@ -222,21 +223,11 @@ times = 1
 [[patches]]
 [patches.pattern]
 match_indent = true
-pattern = '''if self.vfx.onTopUI then'''
+pattern = '''self.gm:endOnTopShader()'''
 payload = '''utilitools.files.level_stats.levelStats.drawParticles()'''
-position = "before"
+position = "after"
 target = [
   "states/Game.lua",
   "states/Editor.lua",
 ]
 times = 1
-
-# Fix bug ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== ===== =====
-[[patches]]
-[patches.pattern]
-match_indent = true
-pattern = '''cs.gm:addMineToTotal(1,self.hb)'''
-payload = '''cs.gm:addMineToTotal(1,self.hb+self.duration) -- Penta: this beat was originally at hold start and not hold end, oversight by the devs'''
-position = "at"
-target = "obj/notes/MineHold.lua"
-times = 2
